@@ -17,8 +17,16 @@ const day = (x) =>
     day: "numeric",
     timeZone: "UTC",
   });
+const coverage = (r) =>
+  `${r.reportingServices} of ${r.expectedServices} ${r.expectedServices === 1 ? "service" : "services"} reporting`;
 function Trend({ series }) {
   const max = Math.max(1, ...series.map((r) => r.requests));
+  const ticks = Math.min(5, series.length);
+  const labelIndices = new Set(
+    Array.from({ length: ticks }, (_, i) =>
+      Math.round((i * (series.length - 1)) / Math.max(1, ticks - 1)),
+    ),
+  );
   return (
     <div className="chart" aria-label="Daily request totals">
       <div className="axis">
@@ -29,27 +37,34 @@ function Trend({ series }) {
       <div className="plot">
         <div className="gridlines" />
         <div className="bars">
-          {series.map((r) => (
-            <div
-              className="bar-slot"
-              key={r.date}
-              title={`${day(r.date)}: ${r.count ? num.format(r.requests) : "No observations"} requests`}
-            >
+          {series.map((r, i) => {
+            const label = `${day(r.date)} · Requests: ${r.count ? num.format(r.requests) : "No observation"} · ${coverage(r)}`;
+            return (
               <div
-                className={r.count ? "bar" : "bar missing"}
-                style={{
-                  height: r.count ? `${(r.requests / max) * 100}%` : "3px",
-                }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="labels">
-          {series
-            .filter((_, i) => i === 0 || i === series.length - 1 || i % 7 === 0)
-            .map((r) => (
-              <span key={r.date}>{day(r.date)}</span>
-            ))}
+                className="bar-slot"
+                key={r.date}
+                tabIndex={0}
+                role="img"
+                aria-label={label}
+              >
+                <div
+                  className={`bar ${!r.count ? "missing" : r.reportingServices < r.expectedServices ? "partial" : ""}`}
+                  style={{
+                    height: r.count ? `${(r.requests / max) * 100}%` : "3px",
+                  }}
+                />
+                <span
+                  className={i < series.length / 2 ? "bar-tooltip" : "bar-tooltip align-right"}
+                  aria-hidden="true"
+                >
+                  {label}
+                </span>
+                {labelIndices.has(i) && (
+                  <span className="date-label">{day(r.date)}</span>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -91,6 +106,8 @@ export default function Page() {
   }, [filters]);
   const set = (k, v) => setFilters((f) => ({ ...f, [k]: v }));
   const summary = data?.summary;
+  const from = filters.from || data?.options.from;
+  const to = filters.to || data?.options.to;
   return (
     <main>
       <header className="header">
@@ -114,8 +131,8 @@ export default function Page() {
           </p>
         </div>
         <div className="period">
-          {data
-            ? `${day(data.options.from)} – ${day(data.options.to)}, ${data.options.to.slice(0, 4)}`
+          {from && to
+            ? `${from === to ? "" : day(from) + " – "}${day(to)}, ${to.slice(0, 4)}`
             : "October 2026"}
         </div>
       </section>
@@ -182,8 +199,12 @@ export default function Page() {
           <section className="kpis">
             <article>
               <p>Total requests</p>
-              <strong>{compact.format(summary.requests)}</strong>
-              <small>{num.format(summary.requests)} observed requests</small>
+              <strong>
+                {summary.count
+                  ? compact.format(summary.requests)
+                  : "No observation"}
+              </strong>
+              <small>{coverage(summary)}</small>
             </article>
             <article>
               <p>Request error rate</p>
@@ -242,7 +263,8 @@ export default function Page() {
               <div>
                 <h2>Request volume</h2>
                 <p className="muted">
-                  Daily totals from available observations
+                  Daily totals from available observations. Stripes indicate
+                  partial coverage.
                 </p>
               </div>
               <span className="legend">

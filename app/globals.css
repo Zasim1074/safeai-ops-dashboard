@@ -141,7 +141,8 @@ button:hover {
 }
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+.bar-slot:focus-visible {
   outline: 2px solid #176b67;
   outline-offset: 2px;
 }
@@ -246,6 +247,8 @@ select:focus-visible {
   align-items: end;
 }
 .bar-slot {
+  position: relative;
+  justify-content: center;
   flex: 1;
   height: 100%;
   display: flex;
@@ -254,24 +257,56 @@ select:focus-visible {
 }
 .bar {
   width: 100%;
+  min-height: 2px;
   background: #278b81;
   border-radius: 3px 3px 0 0;
 }
-.bar-slot:hover .bar {
-  background: #13544f;
+.bar.partial {
+  background: repeating-linear-gradient(45deg, #278b81 0 3px, #bbded9 3px 6px);
 }
 .bar.missing {
   background: #c9d1d8;
 }
-.labels {
+.bar-tooltip {
+  display: none;
   position: absolute;
-  bottom: 0;
+  z-index: 1;
+  top: 0;
   left: 0;
+  width: max-content;
+  max-width: min(15rem, 38vw);
+  padding: 4px 8px;
+  background: #173c39;
+  color: white;
+  font-size: 12px;
+  pointer-events: none;
+}
+.bar-tooltip.align-right {
+  left: auto;
   right: 0;
-  display: flex;
-  justify-content: space-between;
+}
+.bar-slot:hover .bar-tooltip,
+.bar-slot:focus-visible .bar-tooltip {
+  display: block;
+}
+.date-label {
+  position: absolute;
+  top: 100%;
+  margin-top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   color: var(--muted);
   font-size: 10px;
+}
+.bar-slot:first-child .date-label {
+  left: 0;
+  transform: none;
+}
+.bar-slot:last-child:not(:first-child) .date-label {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 .table-wrap {
   overflow-x: auto;
@@ -379,7 +414,7 @@ footer {
   .bars {
     gap: 2px;
   }
-  .labels {
+  .date-label {
     font-size: 9px;
   }
   h1 {

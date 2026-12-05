@@ -25,7 +25,7 @@ The original 241 rows are preserved. One exact duplicate is removed. Case is nor
 
 ## Verification
 
-Five automated tests cover duplicate/conflict handling, invalid optional measurements, weighted rates and filtering, the provided dataset, and the regression heuristic.
+`npm test` passed all eight tests, including October 19 coverage (six of eight services), the missing payments-api observation that day, and a valid zero-request observation. `npm run build` completed successfully.
 
 ## With more time
 
@@ -33,4 +33,4 @@ Introduce a documented data contract and an upstream reconciliation workflow for
 
 ## AI assistance
 
-Built with ChatGPT via terminal assistance, not Codex. The initially configured Codex credential did not authenticate. Review the implementation and test results before submitting; do not claim Codex was used for implementation.
+The original implementation was initially created with ChatGPT via terminal assistance. Codex was subsequently used for independent review, re-running tests, and this targeted refinement.

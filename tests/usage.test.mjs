@@ -73,3 +73,43 @@ test("regression compares equal windows and rejects inadequate history", () => {
   assert.equal(dashboard(d).alerts.length, 1);
   assert.equal(dashboard(d, { from: "2026-10-08" }).alerts.length, 0);
 });
+
+const oct19 = { from: "2026-10-19", to: "2026-10-19" };
+
+test("October 19 includes traffic from six of eight services", () => {
+  const data = normalize(raw);
+  const { summary, series } = dashboard(data, oct19);
+  assert.equal(series.length, 1);
+  for (const item of [summary, series[0]]) {
+    assert.equal(item.count, 6);
+    assert.equal(item.reportingServices, 6);
+    assert.equal(item.expectedServices, 8);
+    assert.ok(item.requests > 0);
+  }
+  assert.equal(dashboard(data).summary.reportingServices, 8);
+});
+
+test("October 19 payments-api has no observation", () => {
+  const { summary, series } = dashboard(normalize(raw), {
+    ...oct19,
+    service: "payments-api",
+  });
+  for (const item of [summary, series[0]]) {
+    assert.equal(item.requests, 0);
+    assert.equal(item.count, 0);
+    assert.equal(item.reportingServices, 0);
+    assert.equal(item.expectedServices, 1);
+  }
+});
+
+test("an observed zero counts as a reporting service", () => {
+  const { summary, series } = dashboard(
+    normalize([{ ...row, requests: 0, errors: 0 }]),
+  );
+  for (const item of [summary, series[0]]) {
+    assert.equal(item.requests, 0);
+    assert.equal(item.count, 1);
+    assert.equal(item.reportingServices, 1);
+    assert.equal(item.expectedServices, 1);
+  }
+});
